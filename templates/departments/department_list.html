@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Departments | {{ org_name }}{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Search name, code, location" style="width: 240px;">
+        <select name="status" class="form-select form-select-sm" style="width: 150px;">
+            <option value="">All statuses</option>
+            <option value="active" {% if filters.status == "active" %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if filters.status == "inactive" %}selected{% endif %}>Inactive</option>
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+    </form>
+    {% if can_manage %}
+    <a href="{% url 'departments:create' %}" class="btn btn-primary btn-sm">Add department</a>
+    {% endif %}
+</div>
+
+<div class="panel">
+    {% if page_obj.object_list %}
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Location</th>
+                    <th>Department Head</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dept in page_obj %}
+                <tr>
+                    <td class="fw-medium">{{ dept.code }}</td>
+                    <td><a href="{% url 'departments:detail' dept.pk %}" class="text-decoration-none">{{ dept.name }}</a></td>
+                    <td class="text-secondary">{{ dept.location|default:"—" }}</td>
+                    <td>{{ dept.head.full_name|default:dept.head.username|default:"Unassigned" }}</td>
+                    <td>
+                        {% if dept.is_active %}
+                        <span class="status-tag status-tag-active">Active</span>
+                        {% else %}
+                        <span class="status-tag status-tag-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'departments:detail' dept.pk %}" class="btn btn-outline-secondary btn-sm">View</a>
+                        {% if can_manage %}
+                        <a href="{% url 'departments:edit' dept.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                        <form method="post" action="{% url 'departments:toggle' dept.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="Confirm status change for {{ dept.name }}?">
+                                {% if dept.is_active %}Deactivate{% else %}Activate{% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-3">No departments configured.</p>
+        {% if can_manage %}
+        <a href="{% url 'departments:create' %}" class="btn btn-primary btn-sm">Add department</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

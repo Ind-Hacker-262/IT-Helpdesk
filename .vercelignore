@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.env
+.env.*
+!.env.example
+media/
+staticfiles/
+.pytest_cache/
+tests/
+docs/
+deploy/nginx/
+deploy/systemd/
+deploy/scripts/

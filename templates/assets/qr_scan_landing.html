@@ -1,0 +1,27 @@
+{% extends "base_public.html" %}
+{% block title %}Report IT Issue | {{ org_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        {% if resolution.outcome == 'ACTIVE_DEVICE' %}
+        <div class="panel mb-3">
+            <div class="panel-header">Device Information</div>
+            <div class="panel-body small row g-2">
+                <div class="col-sm-6"><span class="text-secondary d-block">Asset ID</span><strong>{{ resolution.device.asset_id }}</strong></div>
+                <div class="col-sm-6"><span class="text-secondary d-block">Device Name</span><strong>{{ resolution.device.name }}</strong></div>
+                <div class="col-sm-6"><span class="text-secondary d-block">Department</span><strong>{{ resolution.department.name }}</strong></div>
+                <div class="col-sm-6"><span class="text-secondary d-block">Location</span><strong>{{ resolution.device.location }}</strong></div>
+            </div>
+        </div>
+        {% elif resolution.outcome == 'INACTIVE_DEVICE' %}
+        <div class="alert alert-warning mb-3" role="alert">
+            {{ resolution.message }}
+        </div>
+        {% else %}
+        <div class="alert alert-danger mb-3" role="alert">
+            {{ resolution.message }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

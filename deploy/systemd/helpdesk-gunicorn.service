@@ -1,0 +1,20 @@
+[Unit]
+Description=IT Helpdesk Gunicorn WSGI Server
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=helpdesk
+Group=www-data
+WorkingDirectory=/opt/it_helpdesk
+EnvironmentFile=/opt/it_helpdesk/.env
+ExecStart=/opt/it_helpdesk/.venv/bin/gunicorn config.wsgi:application \
+    --workers 4 \
+    --bind 127.0.0.1:8000 \
+    --timeout 60 \
+    --access-logfile /var/log/it_helpdesk/gunicorn-access.log \
+    --error-logfile /var/log/it_helpdesk/gunicorn-error.log
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

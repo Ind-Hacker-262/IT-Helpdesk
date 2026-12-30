@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Exports | {{ org_name }}{% endblock %}
+{% block page_title %}Reports &amp; Exports{% endblock %}
+{% block content %}
+<div class="panel mb-4">
+    <div class="panel-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Report type</label>
+                <select name="report_type" class="form-select form-select-sm">
+                    {% for val, label in report_types %}
+                    <option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">From date</label>
+                <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">To date</label>
+                <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Department</label>
+                <select name="department" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for d in departments %}
+                    <option value="{{ d.pk }}" {% if filters.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Device</label>
+                <select name="device" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for dev in devices %}
+                    <option value="{{ dev.pk }}" {% if filters.device == dev.pk|stringformat:"s" %}selected{% endif %}>{{ dev.asset_id }} - {{ dev.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Technician</label>
+                <select name="technician" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for t in technicians %}
+                    <option value="{{ t.pk }}" {% if filters.technician == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.full_name|default:t.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Priority</label>
+                <select name="priority" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for val, label in priority_choices %}
+                    <option value="{{ val }}" {% if filters.priority == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">Run report</button>
+                <button type="submit" name="export" value="xlsx" class="btn btn-outline-secondary btn-sm">Export Excel</button>
+                <button type="submit" name="export" value="pdf" class="btn btn-outline-secondary btn-sm">Export PDF</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">Results ({{ rows|length }})</div>
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    {% for h in headers %}
+                    <th>{{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td class="small">{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-0">No records match the selected filters.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

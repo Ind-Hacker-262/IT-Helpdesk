@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}SLA Policies | {{ org_name }}{% endblock %}
+{% block page_title %}SLA Policies{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel">
+            <div class="panel-header">Configured SLA Policies</div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Policy</th>
+                            <th>Department</th>
+                            <th>Priority</th>
+                            <th>Response</th>
+                            <th>Resolution</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in policies %}
+                        <tr>
+                            <td class="fw-medium">{{ p.name }}{% if p.is_default %} <span class="status-tag ms-1">Default</span>{% endif %}</td>
+                            <td class="small">{{ p.department.name|default:"All" }}</td>
+                            <td class="small">{{ p.get_priority_display|default:"All" }}</td>
+                            <td class="small">{{ p.response_hours }}h</td>
+                            <td class="small">{{ p.resolution_days }} working days</td>
+                            <td>
+                                {% if p.is_active %}
+                                <span class="status-tag status-tag-active">Active</span>
+                                {% else %}
+                                <span class="status-tag status-tag-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% if can_manage %}
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-header">Add SLA Policy</div>
+            <div class="panel-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3"><label class="form-label">Policy name</label>{{ form.name }}</div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3"><label class="form-label">Department</label>{{ form.department }}</div>
+                        <div class="col-md-6 mb-3"><label class="form-label">Priority</label>{{ form.priority }}</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3"><label class="form-label">Response (hrs)</label>{{ form.response_hours }}</div>
+                        <div class="col-md-4 mb-3"><label class="form-label">Resolution (days)</label>{{ form.resolution_days }}</div>
+                        <div class="col-md-4 mb-3"><label class="form-label">Warn at (%)</label>{{ form.warning_threshold_pct }}</div>
+                    </div>
+                    <div class="form-check mb-2">{{ form.is_default }} <label class="form-check-label">Default fallback policy</label></div>
+                    <div class="form-check mb-3">{{ form.is_active }} <label class="form-check-label">Active</label></div>
+                    <button type="submit" class="btn btn-primary btn-sm">Save policy</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

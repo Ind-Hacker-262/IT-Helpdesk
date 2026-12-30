@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Technician Dashboard | {{ org_name }}{% endblock %}
+{% block page_title %}Technician Dashboard{% endblock %}
+{% block content %}
+<div class="stat-strip mb-4">
+    <div class="stat-cell"><div class="stat-label">Total Assigned</div><div class="stat-value">{{ counts.assigned }}</div></div>
+    <div class="stat-cell"><div class="stat-label">Pending Acceptance</div><div class="stat-value">{{ counts.pending_acceptance }}</div></div>
+    <div class="stat-cell"><div class="stat-label">Active Work</div><div class="stat-value">{{ counts.in_progress }}</div></div>
+    <div class="stat-cell"><div class="stat-label">On Hold</div><div class="stat-value">{{ counts.on_hold }}</div></div>
+    <div class="stat-cell"><div class="stat-label">Resolved</div><div class="stat-value">{{ counts.resolved }}</div></div>
+    <div class="stat-cell"><div class="stat-label">Overdue</div><div class="stat-value text-danger">{{ counts.overdue }}</div></div>
+</div>
+
+<div class="panel">
+    <div class="panel-header d-flex justify-content-between align-items-center">
+        <span>Active Assigned Complaints</span>
+        <a href="{% url 'assignments:my_assignments' %}" class="btn btn-outline-secondary btn-sm">View all</a>
+    </div>
+    {% if active_items %}
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Ticket</th>
+                    <th>Item</th>
+                    <th>Department / Device</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>SLA Due</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in active_items %}
+                <tr>
+                    <td class="fw-medium"><a href="{% url 'tickets:detail' item.ticket_id %}">{{ item.ticket.ticket_number }}</a></td>
+                    <td class="small">#{{ item.item_number }} · {{ item.get_category_display }}</td>
+                    <td class="small">{{ item.ticket.department.name }}{% if item.ticket.device %} ({{ item.ticket.device.asset_id }}){% endif %}</td>
+                    <td><span class="status-tag {% if item.priority == 'CRITICAL' %}status-tag-inactive{% endif %}">{{ item.get_priority_display }}</span></td>
+                    <td><span class="status-tag">{{ item.get_status_display }}</span></td>
+                    <td class="small">{{ item.ticket.resolution_due_at|date:"Y-m-d H:i"|default:"—" }}</td>
+                    <td class="text-end"><a href="{% url 'tickets:detail' item.ticket_id %}" class="btn btn-outline-secondary btn-sm">Open</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-0">No active assignments.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

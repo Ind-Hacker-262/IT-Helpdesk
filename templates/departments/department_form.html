@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Department{% else %}Add Department{% endif %} | {{ org_name }}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Department{% else %}Add Department{% endif %}{% endblock %}
+{% block content %}
+<div class="panel" style="max-width: 680px;">
+    <div class="panel-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.code.id_for_label }}" class="form-label">Code</label>
+                    {{ form.code }}
+                    {% if form.code.errors %}<div class="text-danger small mt-1">{{ form.code.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label for="{{ form.name.id_for_label }}" class="form-label">Department name</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.location.id_for_label }}" class="form-label">Location</label>
+                    {{ form.location }}
+                    {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.head.id_for_label }}" class="form-label">Department head</label>
+                    {{ form.head }}
+                    {% if form.head.errors %}<div class="text-danger small mt-1">{{ form.head.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                {{ form.description }}
+            </div>
+            <div class="form-check mb-4">
+                {{ form.is_active }}
+                <label for="{{ form.is_active.id_for_label }}" class="form-check-label">Department active</label>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">{% if is_edit %}Save changes{% else %}Create department{% endif %}</button>
+                <a href="{% url 'departments:list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

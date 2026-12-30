@@ -1,0 +1,15 @@
+[Unit]
+Description=IT Helpdesk Celery Worker
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=helpdesk
+Group=www-data
+WorkingDirectory=/opt/it_helpdesk
+EnvironmentFile=/opt/it_helpdesk/.env
+ExecStart=/opt/it_helpdesk/.venv/bin/celery -A config worker -l INFO --concurrency=2
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

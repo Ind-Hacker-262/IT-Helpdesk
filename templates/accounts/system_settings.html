@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}System Settings | {{ org_name }}{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block content %}
+<div class="panel" style="max-width: 780px;">
+    <div class="panel-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="{{ form.organization_name.id_for_label }}" class="form-label">Organization name</label>
+                {{ form.organization_name }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Working days</label>
+                <div class="d-flex flex-wrap gap-3">
+                    {% for checkbox in form.working_days %}
+                    <div class="form-check">
+                        {{ checkbox.tag }}
+                        <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if form.working_days.errors %}<div class="text-danger small mt-1">{{ form.working_days.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.work_start_time.id_for_label }}" class="form-label">Work start time</label>
+                    {{ form.work_start_time }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.work_end_time.id_for_label }}" class="form-label">Work end time</label>
+                    {{ form.work_end_time }}
+                    {% if form.work_end_time.errors %}<div class="text-danger small mt-1">{{ form.work_end_time.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.default_sla_resolution_days.id_for_label }}" class="form-label">Default resolution SLA (working days)</label>
+                    {{ form.default_sla_resolution_days }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.default_sla_response_hours.id_for_label }}" class="form-label">Default response SLA (working hours)</label>
+                    {{ form.default_sla_response_hours }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.auto_close_resolved_days.id_for_label }}" class="form-label">Auto-close resolved tickets (working days)</label>
+                    {{ form.auto_close_resolved_days }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.reopen_window_days.id_for_label }}" class="form-label">Reopen window after resolution (days)</label>
+                    {{ form.reopen_window_days }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.max_attachment_size_mb.id_for_label }}" class="form-label">Max attachment size (MB)</label>
+                    {{ form.max_attachment_size_mb }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.max_attachments_per_ticket.id_for_label }}" class="form-label">Max attachments per ticket</label>
+                    {{ form.max_attachments_per_ticket }}
+                </div>
+            </div>
+
+            <div class="form-check mb-2">
+                {{ form.sla_pause_on_hold }}
+                <label for="{{ form.sla_pause_on_hold.id_for_label }}" class="form-check-label">Pause SLA resolution timer while item is On Hold</label>
+            </div>
+            <div class="form-check mb-4">
+                {{ form.enable_general_helpdesk_fallback }}
+                <label for="{{ form.enable_general_helpdesk_fallback.id_for_label }}" class="form-check-label">Enable general helpdesk form on unrecognized QR scan</label>
+            </div>
+
+            {% if can_edit %}
+            <button type="submit" class="btn btn-primary">Save settings</button>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endblock %}

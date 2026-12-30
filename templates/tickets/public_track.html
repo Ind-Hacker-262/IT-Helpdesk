@@ -1,0 +1,133 @@
+{% extends "base_public.html" %}
+{% block title %}{{ ticket.ticket_number }} | {{ org_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        {% if just_created %}
+        <div class="alert alert-success mb-3" role="alert">
+            Ticket <strong>{{ ticket.ticket_number }}</strong> submitted. Bookmark this page URL to track progress and confirm resolution.
+        </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h1 class="h4 mb-1">{{ ticket.ticket_number }}</h1>
+                <div class="text-secondary small">
+                    {{ ticket.department.name }}
+                    {% if ticket.device %} · {{ ticket.device.asset_id }} ({{ ticket.device.name }}){% endif %}
+                    · Reported by {{ ticket.reporter_name }}
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="status-tag">{{ ticket.get_overall_status_display }}</span>
+                <span class="status-tag">{{ ticket.get_priority_display }}</span>
+            </div>
+        </div>
+
+        <div class="panel mb-4">
+            <div class="panel-body">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Overall Progress</span>
+                    <span>{{ ticket.resolved_items_count }} of {{ ticket.total_items_count }} resolved ({{ ticket.progress_percent }}%)</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar" role="progressbar" style="width: {{ ticket.progress_percent }}%;"></div>
+                </div>
+                {% if ticket.resolution_due_at %}
+                <div class="small text-secondary mt-2">Target resolution: {{ ticket.resolution_due_at|date:"Y-m-d H:i" }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="panel mb-4">
+            <div class="panel-header d-flex justify-content-between align-items-center">
+                <span>Complaint Items</span>
+                {% if has_resolved_items %}
+                <form method="post" action="{% url 'public_confirm' ticket.tracking_token %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">Confirm resolution</button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="divide-y">
+                {% for item in items %}
+                <div class="p-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                            <strong>#{{ item.item_number }} · {{ item.get_category_display }}</strong>
+                        </div>
+                        <span class="status-tag">{{ item.get_status_display }}</span>
+                    </div>
+                    <p class="mb-2">{{ item.description }}</p>
+                    {% if item.assigned_technician %}
+                    <div class="small text-secondary mb-1">Assigned technician: {{ item.assigned_technician.full_name|default:item.assigned_technician.username }}</div>
+                    {% endif %}
+                    {% if item.resolution_details %}
+                    <div class="small bg-light border rounded p-2 mt-2">
+                        <strong>Resolution:</strong> {{ item.resolution_details }}
+                    </div>
+                    {% endif %}
+                    {% if item.status == 'RESOLVED' or item.status == 'CLOSED' %}
+                    <form method="post" action="{% url 'public_reopen' ticket.tracking_token item.pk %}" class="d-flex gap-2 mt-2">
+                        {% csrf_token %}
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason to reopen if issue persists" required>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm text-nowrap">Reopen</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-7">
+                <div class="panel">
+                    <div class="panel-header">Updates &amp; Replies</div>
+                    <div class="panel-body">
+                        {% for c in public_comments %}
+                        <div class="border-bottom pb-2 mb-2">
+                            <div class="small fw-semibold">{{ c.author_name }} <span class="text-secondary fw-normal">· {{ c.created_at|date:"Y-m-d H:i" }}</span></div>
+                            <div class="small mt-1">{{ c.body }}</div>
+                        </div>
+                        {% empty %}
+                        <p class="text-secondary small mb-3">No replies yet.</p>
+                        {% endfor %}
+                        <form method="post" action="{% url 'public_comment' ticket.tracking_token %}">
+                            {% csrf_token %}
+                            <div class="mb-2">
+                                <textarea name="body" rows="2" class="form-control form-control-sm" placeholder="Add a follow-up message" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Send reply</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="panel mb-3">
+                    <div class="panel-header">Attachments</div>
+                    <div class="panel-body small">
+                        {% for att in attachments %}
+                        <div class="mb-1">
+                            <a href="{% url 'tickets:download_attachment' att.pk %}?t={{ ticket.tracking_token }}">{{ att.original_filename }}</a>
+                        </div>
+                        {% empty %}
+                        <span class="text-secondary">No files attached.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header">Status Log</div>
+                    <div class="panel-body small">
+                        {% for h in history %}
+                        <div class="mb-2">
+                            <div><strong>{{ h.new_status }}</strong> {% if h.complaint_item %}(Item #{{ h.complaint_item.item_number }}){% endif %}</div>
+                            <div class="text-secondary">{{ h.created_at|date:"Y-m-d H:i" }} · {{ h.changed_by_label }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

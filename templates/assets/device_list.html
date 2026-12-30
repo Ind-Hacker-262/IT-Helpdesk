@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Devices | {{ org_name }}{% endblock %}
+{% block page_title %}IT Devices &amp; QR Codes{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Search asset ID, name, serial" style="width: 220px;">
+        <select name="department" class="form-select form-select-sm" style="width: 170px;">
+            <option value="">All departments</option>
+            {% for d in departments %}
+            <option value="{{ d.pk }}" {% if filters.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="category" class="form-select form-select-sm" style="width: 170px;">
+            <option value="">All categories</option>
+            {% for c in categories %}
+            <option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="status" class="form-select form-select-sm" style="width: 150px;">
+            <option value="">All statuses</option>
+            {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+    </form>
+
+    {% if can_manage %}
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'assets:category_list' %}" class="btn btn-outline-secondary btn-sm">Categories</a>
+        <a href="{% url 'assets:qr_print' %}" target="_blank" class="btn btn-outline-secondary btn-sm">Print stickers</a>
+        <a href="{% url 'assets:qr_export_pdf' %}" class="btn btn-outline-secondary btn-sm">Export PDF</a>
+        <a href="{% url 'assets:qr_export_zip' %}" class="btn btn-outline-secondary btn-sm">Export ZIP</a>
+        <form method="post" action="{% url 'assets:qr_bulk_generate' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Generate missing QRs</button>
+        </form>
+        <a href="{% url 'assets:device_create' %}" class="btn btn-primary btn-sm">Register device</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="panel">
+    {% if page_obj.object_list %}
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Asset ID</th>
+                    <th>Device</th>
+                    <th>Category</th>
+                    <th>Department</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for device in page_obj %}
+                <tr>
+                    <td class="fw-medium"><a href="{% url 'assets:device_detail' device.pk %}" class="text-decoration-none">{{ device.asset_id }}</a></td>
+                    <td>{{ device.name }}</td>
+                    <td class="text-secondary">{{ device.category.name }}</td>
+                    <td>{{ device.department.name }}</td>
+                    <td class="text-secondary">{{ device.location }}</td>
+                    <td>
+                        {% if device.status == 'ACTIVE' %}
+                        <span class="status-tag status-tag-active">{{ device.get_status_display }}</span>
+                        {% elif device.status == 'INACTIVE' or device.status == 'RETIRED' %}
+                        <span class="status-tag status-tag-inactive">{{ device.get_status_display }}</span>
+                        {% else %}
+                        <span class="status-tag">{{ device.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'assets:device_detail' device.pk %}" class="btn btn-outline-secondary btn-sm">View</a>
+                        <a href="{% url 'assets:qr_download' device.pk %}" class="btn btn-outline-secondary btn-sm">QR PNG</a>
+                        {% if can_manage %}
+                        <a href="{% url 'assets:device_edit' device.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-3">No devices match the current filter.</p>
+        {% if can_manage %}
+        <a href="{% url 'assets:device_create' %}" class="btn btn-primary btn-sm">Register device</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

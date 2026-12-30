@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Device Categories | {{ org_name }}{% endblock %}
+{% block page_title %}Device Categories{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="panel">
+            <div class="panel-header">Configured Categories</div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in categories %}
+                        <tr>
+                            <td class="fw-medium">{{ c.name }}</td>
+                            <td class="text-secondary small">{{ c.description|default:"—" }}</td>
+                            <td>
+                                {% if c.is_active %}
+                                <span class="status-tag status-tag-active">Active</span>
+                                {% else %}
+                                <span class="status-tag status-tag-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="panel-header">Add Category</div>
+            <div class="panel-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">Category name</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                        {{ form.description }}
+                    </div>
+                    <div class="form-check mb-3">
+                        {{ form.is_active }}
+                        <label for="{{ form.is_active.id_for_label }}" class="form-check-label">Active</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Add category</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

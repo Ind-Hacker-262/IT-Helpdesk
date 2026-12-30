@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Technician Workload | {{ org_name }}{% endblock %}
+{% block page_title %}Technician Workload{% endblock %}
+{% block content %}
+<div class="panel mb-4">
+    <div class="panel-header">Active Technicians</div>
+    {% if technicians %}
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Technician</th>
+                    <th>Pending Acceptance</th>
+                    <th>Active (Accepted / In Progress)</th>
+                    <th>On Hold</th>
+                    <th>Resolved / Closed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tech in technicians %}
+                <tr>
+                    <td class="fw-medium">{{ tech.full_name|default:tech.username }}</td>
+                    <td>{{ tech.pending_count }}</td>
+                    <td>{{ tech.active_count }}</td>
+                    <td>{{ tech.on_hold_count }}</td>
+                    <td>{{ tech.resolved_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-0">No active technicians configured.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="panel">
+    <div class="panel-header">Recent Assignment History</div>
+    {% if history %}
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Ticket / Item</th>
+                    <th>Technician</th>
+                    <th>Assigned By</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in history %}
+                <tr>
+                    <td class="text-secondary small">{{ h.created_at|date:"Y-m-d H:i" }}</td>
+                    <td class="small"><a href="{% url 'tickets:detail' h.complaint_item.ticket_id %}">{{ h.complaint_item.ticket.ticket_number }} #{{ h.complaint_item.item_number }}</a></td>
+                    <td>{{ h.technician.full_name|default:h.technician.username }}</td>
+                    <td class="text-secondary small">{{ h.assigned_by.full_name|default:h.assigned_by.username }}</td>
+                    <td><span class="status-tag">{{ h.get_status_display }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-0">No assignment records yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

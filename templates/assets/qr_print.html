@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Print QR Stickers</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 16px; color: #0F172A; }
+        .toolbar { margin-bottom: 16px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .sticker { border: 1px solid #CBD5E1; border-radius: 6px; padding: 12px; text-align: center; page-break-inside: avoid; }
+        .sticker img { width: 150px; height: 150px; }
+        .asset-id { font-weight: 700; font-size: 14px; margin-top: 6px; }
+        .device-name { font-size: 12px; color: #334155; margin-top: 2px; }
+        .dept-name { font-size: 11px; color: #475569; margin-top: 2px; }
+        @media print { .toolbar { display: none; } }
+    </style>
+</head>
+<body>
+<div class="toolbar">
+    <button onclick="window.print()">Print stickers</button>
+</div>
+<div class="grid">
+    {% for d in devices %}
+    <div class="sticker">
+        {% if d.active_qr %}
+        <img src="{% url 'assets:qr_image' d.pk %}" alt="{{ d.asset_id }}">
+        {% endif %}
+        <div class="asset-id">{{ d.asset_id }}</div>
+        <div class="device-name">{{ d.name }}</div>
+        <div class="dept-name">{{ d.department.name }}</div>
+    </div>
+    {% endfor %}
+</div>
+</body>
+</html>

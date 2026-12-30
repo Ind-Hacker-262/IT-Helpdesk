@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.ticket_number }} | {{ org_name }}{% endblock %}
+{% block page_title %}{{ ticket.ticket_number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-secondary">
+        {{ ticket.department.name }}
+        {% if ticket.device %} · <a href="{% url 'assets:device_detail' ticket.device.pk %}">{{ ticket.device.asset_id }} ({{ ticket.device.name }})</a>{% else %} · General Department Request{% endif %}
+        · Reporter: {{ ticket.reporter_name }}{% if ticket.reporter_phone %} ({{ ticket.reporter_phone }}){% endif %}
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="status-tag">{{ ticket.get_overall_status_display }}</span>
+        <span class="status-tag {% if ticket.priority == 'CRITICAL' %}status-tag-inactive{% endif %}">{{ ticket.get_priority_display }}</span>
+        <a href="{% url 'tickets:list' %}" class="btn btn-outline-secondary btn-sm">All tickets</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="panel mb-4">
+            <div class="panel-header d-flex justify-content-between align-items-center">
+                <span>Complaint Items ({{ ticket.resolved_items_count }} of {{ ticket.total_items_count }} resolved)</span>
+                {% if can_admin_manage %}
+                <form method="post" action="{% url 'tickets:update_priority' ticket.pk %}" class="d-flex gap-2">
+                    {% csrf_token %}
+                    {{ priority_form.priority }}
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Set priority</button>
+                </form>
+                {% endif %}
+            </div>
+            <div>
+                {% if can_admin_manage and items|length > 1 %}
+                <form method="post" action="{% url 'assignments:bulk_assign' ticket.pk %}" id="bulkAssignForm" class="p-3 bg-light border-bottom d-flex flex-wrap align-items-center gap-2">
+                    {% csrf_token %}
+                    <span class="small fw-medium">Bulk assign selected:</span>
+                    <select name="technician_id" class="form-select form-select-sm" style="width: 200px;" required>
+                        <option value="">Select technician</option>
+                        {% for tech in technicians %}
+                        <option value="{{ tech.pk }}">{{ tech.full_name|default:tech.username }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="datetime-local" name="deadline_at" class="form-control form-control-sm" style="width: 190px;">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Assign selected</button>
+                </form>
+                {% endif %}
+                {% for item in items %}
+                <div class="p-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if can_admin_manage and items|length > 1 and item.status != 'RESOLVED' and item.status != 'CLOSED' %}
+                            <input type="checkbox" name="item_ids" value="{{ item.pk }}" form="bulkAssignForm" class="form-check-input mt-0" aria-label="Select item {{ item.item_number }}">
+                            {% endif %}
+                            <strong>#{{ item.item_number }} · {{ item.get_category_display }}</strong>
+                        </div>
+                        <span class="status-tag">{{ item.get_status_display }}</span>
+                    </div>
+                    <p class="mb-2">{{ item.description }}</p>
+                    <div class="small text-secondary mb-2">
+                        Technician: {{ item.assigned_technician.full_name|default:item.assigned_technician.username|default:"Unassigned" }}
+                    </div>
+                    {% if item.work_notes %}
+                    <div class="small bg-light border rounded p-2 mb-2"><strong>Work notes:</strong> {{ item.work_notes }}</div>
+                    {% endif %}
+                    {% if item.resolution_details %}
+                    <div class="small bg-light border rounded p-2 mb-2"><strong>Resolution:</strong> {{ item.resolution_details }}</div>
+                    {% endif %}
+
+                    {% if can_admin_manage and item.status != 'RESOLVED' and item.status != 'CLOSED' %}
+                    <form method="post" action="{% url 'assignments:assign_item' item.pk %}" class="d-flex flex-wrap gap-2 mt-2">
+                        {% csrf_token %}
+                        <select name="technician_id" class="form-select form-select-sm" style="width: 210px;" required>
+                            <option value="">Assign technician</option>
+                            {% for tech in technicians %}
+                            <option value="{{ tech.pk }}" {% if item.assigned_technician_id == tech.pk %}selected{% endif %}>{{ tech.full_name|default:tech.username }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="datetime-local" name="deadline_at" class="form-control form-control-sm" style="width: 190px;" title="Optional deadline">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">{% if item.assigned_technician %}Reassign{% else %}Assign{% endif %}</button>
+                    </form>
+                    {% endif %}
+
+                    {% if item.assigned_technician_id == request.user.pk %}
+                    <div class="mt-2 d-flex flex-wrap gap-2">
+                        {% if item.status == 'ASSIGNED' %}
+                        <form method="post" action="{% url 'assignments:accept_item' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-sm">Accept assignment</button>
+                        </form>
+                        <form method="post" action="{% url 'assignments:reject_item' item.pk %}" class="d-flex gap-2">
+                            {% csrf_token %}
+                            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" required>
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                        </form>
+                        {% elif item.status == 'ACCEPTED' or item.status == 'REOPENED' %}
+                        <form method="post" action="{% url 'assignments:transition_item' item.pk %}" class="d-flex gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="target_status" value="IN_PROGRESS">
+                            <button type="submit" class="btn btn-primary btn-sm">Start troubleshooting</button>
+                        </form>
+                        {% elif item.status == 'IN_PROGRESS' %}
+                        <form method="post" action="{% url 'assignments:transition_item' item.pk %}" class="d-flex flex-wrap gap-2 w-100">
+                            {% csrf_token %}
+                            <input type="hidden" name="target_status" value="ON_HOLD">
+                            <input type="text" name="reason" class="form-control form-control-sm" style="max-width: 280px;" placeholder="On-hold reason (e.g. awaiting part)" required>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Place on hold</button>
+                        </form>
+                        <form method="post" action="{% url 'assignments:transition_item' item.pk %}" class="d-flex flex-wrap gap-2 w-100 mt-1">
+                            {% csrf_token %}
+                            <input type="hidden" name="target_status" value="RESOLVED">
+                            <input type="text" name="resolution_details" class="form-control form-control-sm" style="max-width: 360px;" placeholder="Resolution details" required>
+                            <button type="submit" class="btn btn-primary btn-sm">Mark resolved</button>
+                        </form>
+                        {% elif item.status == 'ON_HOLD' %}
+                        <form method="post" action="{% url 'assignments:transition_item' item.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="target_status" value="IN_PROGRESS">
+                            <button type="submit" class="btn btn-primary btn-sm">Resume work</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">Notes &amp; Communication</div>
+            <div class="panel-body">
+                {% for c in comments %}
+                <div class="border-bottom pb-2 mb-2">
+                    <div class="small fw-semibold">
+                        {{ c.author_name }}
+                        {% if c.is_internal %}<span class="status-tag ms-1">Internal Note</span>{% endif %}
+                        <span class="text-secondary fw-normal ms-1">{{ c.created_at|date:"Y-m-d H:i" }}</span>
+                    </div>
+                    <div class="small mt-1">{{ c.body }}</div>
+                </div>
+                {% empty %}
+                <p class="text-secondary small mb-3">No comments or work notes recorded.</p>
+                {% endfor %}
+
+                <form method="post" action="{% url 'tickets:add_comment' ticket.pk %}">
+                    {% csrf_token %}
+                    <div class="mb-2">{{ comment_form.body }}</div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="form-check">
+                            {{ comment_form.is_internal }}
+                            <label for="{{ comment_form.is_internal.id_for_label }}" class="form-check-label small">Internal work note (hidden from staff tracking link)</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Add note</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="panel mb-3">
+            <div class="panel-header">Ticket Metadata</div>
+            <div class="panel-body small">
+                <div class="mb-2"><span class="text-secondary d-block">Created</span>{{ ticket.created_at|date:"Y-m-d H:i" }}</div>
+                {% if ticket.resolution_due_at %}
+                <div class="mb-2">
+                    <span class="text-secondary d-block">Resolution Due</span>
+                    {{ ticket.resolution_due_at|date:"Y-m-d H:i" }}
+                    {% if ticket.is_overdue %}<span class="status-tag status-tag-inactive ms-1">Overdue</span>{% endif %}
+                </div>
+                {% endif %}
+                <div><span class="text-secondary d-block">Staff Tracking URL</span><a href="{% url 'public_track' ticket.tracking_token %}" target="_blank">Open tracking link</a></div>
+                {% if can_admin_manage and ticket.overall_status != 'CLOSED' %}
+                <hr class="my-3">
+                <form method="post" action="{% url 'sla:extend_ticket' ticket.pk %}">
+                    {% csrf_token %}
+                    <div class="fw-semibold mb-2">Extend SLA</div>
+                    <div class="mb-2">
+                        <input type="number" step="0.5" min="0.5" name="extended_working_hours" class="form-control form-control-sm" placeholder="Working hours" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="Mandatory extension reason" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Extend deadline</button>
+                </form>
+                <hr class="my-3">
+                <form method="post" action="{% url 'escalations:manual_escalate' ticket.pk %}">
+                    {% csrf_token %}
+                    <div class="fw-semibold mb-2">Escalate Ticket</div>
+                    <div class="mb-2">
+                        <select name="escalated_to" class="form-select form-select-sm" required>
+                            <option value="">Responsible person</option>
+                            {% for target in escalation_targets %}
+                            <option value="{{ target.pk }}">{{ target.full_name|default:target.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <select name="level" class="form-select form-select-sm">
+                            <option value="1">Level 1</option>
+                            <option value="2">Level 2</option>
+                            <option value="3">Level 3</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="Mandatory escalation reason" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Escalate</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="panel mb-3">
+            <div class="panel-header">Attachments</div>
+            <div class="panel-body small">
+                {% for att in attachments %}
+                <div class="mb-1"><a href="{% url 'tickets:download_attachment' att.pk %}">{{ att.original_filename }}</a></div>
+                {% empty %}
+                <span class="text-secondary">No attachments.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">Status History</div>
+            <div class="panel-body small">
+                {% for h in history %}
+                <div class="mb-2">
+                    <div><strong>{{ h.new_status }}</strong>{% if h.complaint_item %} (Item #{{ h.complaint_item.item_number }}){% endif %}</div>
+                    <div class="text-secondary">{{ h.created_at|date:"Y-m-d H:i" }} · {{ h.changed_by_label }}</div>
+                    {% if h.reason %}<div>{{ h.reason }}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
