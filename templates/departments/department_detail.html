@@ -4,7 +4,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div class="text-secondary small">
-        Location: {{ dept.location|default:"—" }} · Head: {{ dept.head.full_name|default:dept.head.username|default:"Unassigned" }}
+        Location: {{ dept.location|default:"—" }} · Head: {% if dept.head %}{{ dept.head }}{% else %}Unassigned{% endif %}
     </div>
     <div class="d-flex gap-2">
         {% if can_manage %}

@@ -146,3 +146,22 @@ def test_staff_can_confirm_and_reopen_via_tracking_token(client, active_device):
     ticket.refresh_from_db()
     assert item.status == TicketStatus.CLOSED
     assert ticket.overall_status == TicketStatus.CLOSED
+
+
+@pytest.mark.django_db
+def test_admin_can_view_unassigned_ticket_detail_and_headless_department(client, admin_user, active_device):
+    dept_no_head = Department.objects.create(code="OPD3", name="OPD 3")
+    ticket = create_ticket_with_items(
+        department=dept_no_head,
+        reporter_name="Dr. Priya Nair",
+        items_data=[{"category": ProblemCategory.HARDWARE, "description": "Mouse not working"}],
+    )
+    client.force_login(admin_user)
+    resp_ticket = client.get(reverse("tickets:detail", args=[ticket.pk]))
+    assert resp_ticket.status_code == 200
+    assert b"Unassigned" in resp_ticket.content
+
+    resp_dept = client.get(reverse("departments:detail", args=[dept_no_head.pk]))
+    assert resp_dept.status_code == 200
+    resp_dept_list = client.get(reverse("departments:list"))
+    assert resp_dept_list.status_code == 200

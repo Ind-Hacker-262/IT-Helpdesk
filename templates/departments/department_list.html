@@ -37,7 +37,7 @@
                     <td class="fw-medium">{{ dept.code }}</td>
                     <td><a href="{% url 'departments:detail' dept.pk %}" class="text-decoration-none">{{ dept.name }}</a></td>
                     <td class="text-secondary">{{ dept.location|default:"—" }}</td>
-                    <td>{{ dept.head.full_name|default:dept.head.username|default:"Unassigned" }}</td>
+                    <td>{% if dept.head %}{{ dept.head }}{% else %}Unassigned{% endif %}</td>
                     <td>
                         {% if dept.is_active %}
                         <span class="status-tag status-tag-active">Active</span>

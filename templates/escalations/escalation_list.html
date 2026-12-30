@@ -60,7 +60,7 @@
                             <td class="small">{{ r.get_trigger_type_display }}</td>
                             <td class="small">{{ r.threshold_hours }}h</td>
                             <td class="small">L{{ r.level }}</td>
-                            <td class="small">{{ r.target_user.full_name|default:r.get_target_role_display }}</td>
+                            <td class="small">{% if r.target_user %}{{ r.target_user }}{% else %}{{ r.get_target_role_display }}{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
