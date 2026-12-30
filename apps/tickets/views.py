@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -309,9 +309,15 @@ def download_attachment(request, pk: int):
     if not authorized:
         raise PermissionDenied("You do not have access to this attachment.")
 
-    if not attachment.file or not os.path.exists(attachment.file.path):
-        raise Http404("Attachment file not found.")
+    if attachment.file and os.path.exists(attachment.file.path):
+        resp = FileResponse(open(attachment.file.path, "rb"), as_attachment=True, filename=attachment.original_filename)
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
 
-    resp = FileResponse(open(attachment.file.path, "rb"), as_attachment=True, filename=attachment.original_filename)
-    resp["X-Content-Type-Options"] = "nosniff"
-    return resp
+    if attachment.file_data is not None:
+        resp = HttpResponse(bytes(attachment.file_data), content_type=attachment.content_type or "application/octet-stream")
+        resp["Content-Disposition"] = f'attachment; filename="{attachment.original_filename}"'
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+    raise Http404("Attachment file not found.")

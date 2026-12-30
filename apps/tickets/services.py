@@ -37,6 +37,10 @@ def validate_uploaded_files(files: list) -> None:
     if len(files) > max_count:
         raise ValidationError(f"Maximum {max_count} attachments allowed per submission.")
 
+    total_bytes = sum(getattr(f, "size", 0) for f in files)
+    if os.environ.get("VERCEL") and total_bytes > int(3.8 * 1024 * 1024):
+        raise ValidationError("Total attachment size exceeds 3.8 MB limit.")
+
     for f in files:
         ext = os.path.splitext(f.name or "")[1].lower()
         if ext not in ALLOWED_UPLOAD_EXTENSIONS:
@@ -291,20 +295,26 @@ def _create_ticket_with_items_impl(
         reason="Ticket created.",
     )
 
+    use_db_blob = bool(os.environ.get("VERCEL"))
     for f in files or []:
         pos = f.tell() if hasattr(f, "tell") else 0
-        digest = hashlib.sha256(f.read()).hexdigest()
+        raw_bytes = f.read()
+        digest = hashlib.sha256(raw_bytes).hexdigest()
         if hasattr(f, "seek"):
             f.seek(pos)
-        Attachment.objects.create(
-            ticket=ticket,
-            uploaded_by=actor,
-            file=f,
-            original_filename=(f.name or "attachment")[:255],
-            content_type=getattr(f, "content_type", "")[:100],
-            file_size=f.size,
-            sha256_hash=digest,
-        )
+        att_kwargs = {
+            "ticket": ticket,
+            "uploaded_by": actor,
+            "original_filename": (f.name or "attachment")[:255],
+            "content_type": getattr(f, "content_type", "")[:100],
+            "file_size": f.size,
+            "sha256_hash": digest,
+        }
+        if use_db_blob:
+            att_kwargs["file_data"] = raw_bytes
+        else:
+            att_kwargs["file"] = f
+        Attachment.objects.create(**att_kwargs)
 
     log_audit(
         action="TICKET_CREATED",

@@ -52,3 +52,31 @@ def test_stateless_qr_image_endpoint_and_cron_auth(client, monkeypatch, admin_us
     ok_resp = client.get(cron_url, HTTP_AUTHORIZATION="Bearer vercel-cron-secret-123")
     assert ok_resp.status_code == 200
     assert "overdue" in ok_resp.json()
+
+
+@pytest.mark.django_db
+def test_db_attachment_storage_on_vercel_and_download(client, monkeypatch, admin_user):
+    import io
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from apps.tickets.models import ProblemCategory
+    from apps.tickets.services import create_ticket_with_items
+
+    monkeypatch.setenv("VERCEL", "1")
+    dept = Department.objects.create(code="ER", name="Emergency")
+    buf = io.BytesIO()
+    Image.new("RGB", (30, 30), color="red").save(buf, format="PNG")
+    img = SimpleUploadedFile("fault.png", buf.getvalue(), content_type="image/png")
+
+    ticket = create_ticket_with_items(
+        department=dept,
+        reporter_name="Dr. K. Sharma",
+        items_data=[{"category": ProblemCategory.HARDWARE, "description": "Screen cracked"}],
+        files=[img],
+    )
+    att = ticket.attachments.get()
+    assert att.file_data is not None
+    dl_url = reverse("tickets:download_attachment", args=[att.pk]) + f"?t={ticket.tracking_token}"
+    resp = client.get(dl_url)
+    assert resp.status_code == 200
+    assert bytes(att.file_data) == resp.content

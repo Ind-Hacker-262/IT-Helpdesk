@@ -287,7 +287,8 @@ class Attachment(models.Model):
         blank=True,
         related_name="uploaded_attachments",
     )
-    file = models.FileField(upload_to=attachment_upload_path)
+    file = models.FileField(upload_to=attachment_upload_path, blank=True)
+    file_data = models.BinaryField(null=True, blank=True)
     original_filename = models.CharField(max_length=255)
     content_type = models.CharField(max_length=100, blank=True)
     file_size = models.PositiveIntegerField(default=0)
