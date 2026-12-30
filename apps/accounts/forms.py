@@ -43,10 +43,21 @@ class UserCreateForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["email"].required = False
         self.fields["role"].queryset = Role.objects.all()
         self.fields["role"].required = True
         self.fields["department"].queryset = Department.objects.filter(is_active=True)
         self.fields["department"].required = False
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip()
+        return email or None
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password")
+        if password:
+            validate_password(password)
+        return password
 
     def clean(self):
         cleaned = super().clean()
@@ -54,8 +65,6 @@ class UserCreateForm(forms.ModelForm):
         confirm = cleaned.get("confirm_password")
         if password and confirm and password != confirm:
             self.add_error("confirm_password", "Passwords do not match.")
-        if password:
-            validate_password(password)
         return cleaned
 
 
@@ -82,10 +91,15 @@ class UserUpdateForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["email"].required = False
         self.fields["role"].queryset = Role.objects.all()
         self.fields["role"].required = True
         self.fields["department"].queryset = Department.objects.filter(is_active=True)
         self.fields["department"].required = False
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip()
+        return email or None
 
     def clean_password(self):
         password = self.cleaned_data.get("password")

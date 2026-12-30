@@ -40,7 +40,7 @@
                 <tr>
                     <td class="fw-medium">{{ u.full_name|default:u.username }}</td>
                     <td class="text-secondary">{{ u.username }}</td>
-                    <td>{{ u.email }}</td>
+                    <td>{{ u.email|default:"—" }}</td>
                     <td>{{ u.phone|default:"—" }}</td>
                     <td>{{ u.role.name|default:"—" }}</td>
                     <td>

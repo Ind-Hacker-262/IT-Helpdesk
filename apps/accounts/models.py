@@ -62,7 +62,7 @@ class User(AbstractUser):
     """Custom user account with explicit RBAC role assignment."""
 
     full_name = models.CharField(max_length=150)
-    email = models.EmailField(unique=True)
+    email = models.EmailField(unique=True, null=True, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     role = models.ForeignKey(
         Role,

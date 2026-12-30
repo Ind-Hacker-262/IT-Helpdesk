@@ -62,6 +62,39 @@ def test_super_admin_can_create_user_and_update_settings(client, super_admin_use
     assert User.objects.filter(username="vdesai").exists()
     assert AuditLog.objects.filter(action="USER_CREATED", target_model="User").exists()
 
+    # Creating multiple users without email succeeds
+    for uname in ("tech_no_email_1", "tech_no_email_2"):
+        r_no_email = client.post(
+            reverse("accounts:user_create"),
+            {
+                "username": uname,
+                "full_name": f"Tech {uname}",
+                "email": "",
+                "phone": "",
+                "role": seeded_roles[Role.TECHNICIAN].pk,
+                "password": "StrongPassword#2026",
+                "confirm_password": "StrongPassword#2026",
+                "is_active": "on",
+            },
+        )
+        assert r_no_email.status_code == 302
+        assert User.objects.get(username=uname).email is None
+
+    # Weak password displays error under password field
+    r_weak = client.post(
+        reverse("accounts:user_create"),
+        {
+            "username": "weakuser",
+            "full_name": "Weak User",
+            "email": "",
+            "role": seeded_roles[Role.TECHNICIAN].pk,
+            "password": "123",
+            "confirm_password": "123",
+        },
+    )
+    assert r_weak.status_code == 200
+    assert b"too short" in r_weak.content.lower()
+
     resp_settings = client.post(
         reverse("accounts:system_settings"),
         {
