@@ -165,3 +165,48 @@ def test_admin_can_view_unassigned_ticket_detail_and_headless_department(client,
     assert resp_dept.status_code == 200
     resp_dept_list = client.get(reverse("departments:list"))
     assert resp_dept_list.status_code == 200
+
+
+@pytest.mark.django_db
+def test_rescanning_qr_with_open_ticket_shows_two_options_until_closed(client, active_device):
+    qr = active_device.active_qr
+    scan_url = reverse("qr_scan_entry", args=[active_device.asset_id]) + f"?t={qr.token}"
+
+    # Before any ticket exists, scan renders complaint form directly
+    resp_initial = client.get(scan_url)
+    assert resp_initial.status_code == 200
+    assert b"Submit ticket" in resp_initial.content
+    assert b"View current ticket" not in resp_initial.content
+
+    # Create an open ticket on this device
+    ticket = create_ticket_with_items(
+        department=active_device.department,
+        device=active_device,
+        reporter_name="Dr. Anand Verma",
+        items_data=[{"category": ProblemCategory.HARDWARE, "description": "Display blank"}],
+    )
+
+    # Rescanning shows the two options: View current ticket & Raise another ticket
+    resp_rescan = client.get(scan_url)
+    assert resp_rescan.status_code == 200
+    assert b"View current ticket" in resp_rescan.content
+    assert b"Raise another ticket" in resp_rescan.content
+    assert ticket.tracking_token.encode() in resp_rescan.content
+    assert b"Submit ticket" not in resp_rescan.content
+
+    # Clicking Raise another ticket (?new=1) shows the complaint form
+    resp_new = client.get(scan_url + "&new=1")
+    assert resp_new.status_code == 200
+    assert b"Submit ticket" in resp_new.content
+
+    # Once ticket is closed, scanning goes straight back to the complaint form
+    item = ticket.items.get()
+    item.status = TicketStatus.CLOSED
+    item.save()
+    ticket.overall_status = TicketStatus.CLOSED
+    ticket.save()
+
+    resp_after_close = client.get(scan_url)
+    assert resp_after_close.status_code == 200
+    assert b"Submit ticket" in resp_after_close.content
+    assert b"View current ticket" not in resp_after_close.content

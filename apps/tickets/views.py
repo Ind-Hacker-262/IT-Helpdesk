@@ -82,6 +82,17 @@ def public_qr_report(request, asset_id: str | None = None):
                 except ValidationError as exc:
                     messages.error(request, exc.message if hasattr(exc, "message") else "; ".join(exc.messages))
 
+    open_tickets = []
+    if resolution.outcome == "ACTIVE_DEVICE" and resolution.device is not None:
+        open_tickets = list(
+            Ticket.objects.filter(device=resolution.device)
+            .exclude(overall_status=TicketStatus.CLOSED)
+            .order_by("-created_at")[:5]
+        )
+    show_existing_choices = bool(
+        open_tickets and request.method == "GET" and request.GET.get("new") != "1"
+    )
+
     return render(
         request,
         "tickets/public_report.html",
@@ -92,6 +103,9 @@ def public_qr_report(request, asset_id: str | None = None):
             "problem_categories": ProblemCategory.CHOICES,
             "departments": Department.objects.filter(is_active=True),
             "submitted_items": submitted_items,
+            "open_tickets": open_tickets,
+            "show_existing_choices": show_existing_choices,
+            "qr_token": token,
         },
     )
 

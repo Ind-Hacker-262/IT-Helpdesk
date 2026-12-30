@@ -25,7 +25,32 @@
         </div>
         {% endif %}
 
-        {% if can_submit %}
+        {% if show_existing_choices %}
+        <div class="panel mb-4">
+            <div class="panel-header">Open Ticket on This Device</div>
+            <div class="panel-body">
+                <div class="d-flex flex-column gap-3 mb-4">
+                    {% for ot in open_tickets %}
+                    <div class="border rounded p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-semibold">{{ ot.ticket_number }}</div>
+                            <div class="small text-secondary">
+                                Status: {{ ot.get_overall_status_display }} · {{ ot.resolved_items_count }} of {{ ot.total_items_count }} resolved · {{ ot.created_at|date:"Y-m-d H:i" }}
+                            </div>
+                        </div>
+                        <a href="{% url 'public_track' ot.tracking_token %}" class="btn btn-primary btn-sm">View current ticket</a>
+                    </div>
+                    {% endfor %}
+                </div>
+                <a href="?t={{ qr_token|urlencode }}&amp;new=1" class="btn btn-outline-secondary w-100">Raise another ticket</a>
+            </div>
+        </div>
+        {% elif can_submit %}
+        {% if open_tickets %}
+        <div class="mb-3 d-flex justify-content-end">
+            <a href="?t={{ qr_token|urlencode }}" class="btn btn-outline-secondary btn-sm">View current open ticket</a>
+        </div>
+        {% endif %}
         <div class="panel">
             <div class="panel-body">
                 <form method="post" enctype="multipart/form-data" id="complaintForm">
